@@ -1,0 +1,24 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Copyright (c) 2026 Javi Lopez
+
+The license covers the manuscript "Small transversals from seven to ten edges"
+(paper.pdf, paper.tex), original explanatory notes and the test
+data wherever such rights apply. Mathematical facts are freely usable.
+
+Please credit Javi Lopez, identify this work by title and revision, retain
+existing attribution, link to the license and indicate changes.
+
+License and attribution information
+https://creativecommons.org/licenses/by/4.0/
+Full terms
+https://creativecommons.org/licenses/by/4.0/legalcode.en
+
+Original software, including verification scripts, is separately licensed
+under MIT. See LICENSE.
+
+The masks for the three pairwise intersections in the certificate tables
+are adapted from Keven Crick's 2026 certificate records, under CC BY 4.0.
+See README.md and Sections 4 to 6 of the paper for the records, attribution,
+changed assignments, private masks and regions.
+https://github.com/Keven-Crick/erdos-644-property-r2-transversal-bounds/blob/1a6871aa5d39f2e15eac5d19aa6ec25c5fb94c09/repro/lean/Erdos644Restart.lean
