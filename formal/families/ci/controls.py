@@ -24,6 +24,10 @@ check(sha256(Path('Spectrum.lean').read_bytes()).hexdigest() ==
       '984d404e14550676d0ffe01b2e98284dbd4d3c5faee05d33647cb624e5f4f833',
       'The original spectrum source changed.')
 
+check(sha256(Path('Seven.lean').read_bytes()).hexdigest() ==
+      'c9cb6f82f716b323b014e3f8ca20470c8ec9fb9d9f1244efcffb6c226dc400bf',
+      'The original seven-edge arithmetic source changed.')
+
 mutations = {
     'erdos644_r9': [('A.length = k', 'A.length ≤ k'), ('L.length ≤ 9', 'L.length ≤ 8'),
                     ('P.length ≤ 2', 'P.length ≤ 3'), ('33*k/46 + 2', '33*k/46 + 1')],
@@ -66,14 +70,53 @@ for row, col in locations:
 check(output.lower().count('type mismatch') == len(rows) - 2, output[:2000])
 print(f'All {len(rows)-2} altered signatures were rejected at the proof terms.')
 
-src = Path('Bins.lean').read_text()
-old = 'let L0 := Z2 ++ C1 ++ C2'
-check(src.count(old) == 1, 'Expected one original first bin')
-broken = src.replace(old, 'let L0 := Z2 ++ C1 ++ C1')
-errors = reject('BrokenBins', broken)
-# Replacing the slice C2 by another copy of C1 must break both a load and a pair.
-sites = [int(x) for x in re.findall(r'^BrokenBins.lean:(\d+):\d+: error', errors, re.M)]
-bad_rows = [broken.splitlines()[i-1] for i in sites]
-check(any('using t0' in s for s in bad_rows) and
-      any('exact ⟨L0,' in s for s in bad_rows), (bad_rows, errors[:1000]))
-print('The corrupted bin broke both its size proof and its pair-containment proof.')
+def corrupt(source, label, old, new, size='using t0', pair='exact ⟨L0,'):
+    src = Path(source + '.lean').read_text()
+    check(src.count(old) == 1, (source, old))
+    broken = src.replace(old, new)
+    stem = 'Broken' + label
+    errors = reject(stem, broken)
+    sites = re.findall(rf'^{stem}\.lean:(\d+):\d+: error', errors, re.M)
+    bad_rows = [broken.splitlines()[int(i)-1] for i in sites]
+    check(any(size in s for s in bad_rows) and any(pair in s for s in bad_rows),
+          (label, bad_rows, errors[:1000]))
+    print(f'{label} failed both the load and the pair test after corrupting one bin.')
+
+
+corrupt('SevenColour', 'Seven', 'let X := U.drop p ++ J ++ V.take q ++ L ++ R.take r',
+        'let X := U.drop p ++ J ++ V.take q ++ J ++ R.take r', 'simp only [X,', 'grind (splits := 36)')
+corrupt('EightBins', 'Eight', 'let L0 := X ++ Z1 ++ Z2 ++ A1 ++ C1',
+        'let L0 := X ++ Z1 ++ Z1 ++ A1 ++ C1')
+corrupt('Bins', 'Nine', 'let L0 := Z2 ++ C1 ++ C2', 'let L0 := Z2 ++ C1 ++ C1')
+corrupt('TenBins', 'Ten', 'let L0 := X ++ Z1 ++ A1 ++ C1', 'let L0 := X ++ A1 ++ A1 ++ C1')
+
+more = Path('Audit.lean').read_text()
+names = re.findall(r'^#print axioms (\S+)$', more, re.M)
+expected = re.findall(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$",
+                      Path('additional.log').read_text(), re.M)
+check(len(names) == 49 and names == [name for name, _ in expected], expected)
+for name, axioms in expected:
+    check(set(axioms.split(', ')) <= {'propext', 'Classical.choice', 'Quot.sound'},
+          (name, axioms))
+print(f'Checked {len(expected)} additional axiom reports.')
+terms = re.findall(r'^(example : .*? :=\n  @LocalCover\.r(\d+))$', more, re.S | re.M)
+check([r for _,r in terms] == ['7','8','9','10'], terms)
+rows = ['import Extended', 'open LocalCover Nine']
+for contract, number in terms:
+    n = int(number)
+    row = ' '.join(contract.split())
+    addend = 1 if n == 7 else 2
+    numerator = {7: 73, 8: 34, 9: 33, 10: 101}[n]
+    for old,new in [('A.length = k','A.length ≤ k'),
+                    (f'{numerator}*k', f'{numerator-1}*k'),
+                    (f'L.length ≤ {n}',f'L.length ≤ {n-1}'),
+                    ('P.length ≤ 2','P.length ≤ 3'), (f' + {addend} ∧', f' + {addend-1} ∧')]:
+        check(row.count(old) == 1, (number,old))
+        rows.append(row.replace(old,new))
+output = reject('ChangedFull', '\n'.join(rows)+'\n')
+locations = re.findall(r'^ChangedFull.lean:(\d+):(\d+): error.*$', output, re.M)
+check([int(r) for r, _ in locations] == list(range(3,len(rows)+1)),output[:2000])
+for row, col in locations:
+    check(int(col) >= rows[int(row)-1].index(' := @'), (row,col))
+check(output.lower().count('type mismatch') == len(rows)-2, output[:2000])
+print(f'All {len(rows)-2} altered set-level signatures failed at their proof terms.')

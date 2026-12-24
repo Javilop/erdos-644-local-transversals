@@ -17,23 +17,26 @@ The table compares leading terms. The earlier bound $\lceil4k/5\rceil$ for $k\ge
 
 **Both original questions remain open here.** The estimates leave a gap to $f(k,7)=(3/4+o(1))k$ and do not imply convergence of $f(k,r)/k$ for every fixed $r$.
 
-## Full formal proof for nine edges
+## Full formal proofs for all four bounds
 
-[The Lean theorem](formal/families/Nine.lean) proves the entire nine-edge
-bound from the two hypotheses on the family. The ground set and family may
-be infinite. [The expanded statement](formal/families/Audit9.lean) spells
-out all predicates, including the condition on subfamilies with **at most**
-nine distinct edges. [The proof guide](formal/families/Proof.md) describes
-the direct integral cuts and matching argument, and
-[the audit index](formal/families/README.md) locates every step.
-This adds a proof of the combinatorial reductions for nine edges to the
-arithmetic checks below. It leaves the other three estimates in the paper
-unchanged.
+The [four theorems](formal/families/Extended.lean) start from the hypotheses on
+the family itself. The ground set and family may be infinite. The
+[expanded statements](formal/families/Audit.lean) spell out the predicates
+for uniformity, the two-point condition on every subfamily of **at most**
+the stated number of edges, and the final transversal. This includes the
+case of uniformity zero.
+
+The [proof guide](formal/families/Proof.md) covers the reductions, the
+[separate nine-edge guide](formal/families/NineProof.md) gives the integral
+matching argument, and the [audit index](formal/families/README.md)
+lists the checks. The Lean proofs supply the combinatorial reductions for
+all four coefficients in the paper. Both general questions in problem 644
+remain open.
 
 From the repository root with Lean 4.36.0 available, run
 
 ```sh
-(cd formal/families && bash ci/check.sh)
+bash formal/families/ci/check.sh
 ```
 
 ## How to read the proof
@@ -64,7 +67,7 @@ cd formal
 bash ci/check.sh
 ~~~
 
-[Seven.lean](formal/Seven.lean) treats the gap, offset bounds, comparison branches, threshold choice and final integer cuts, given the hypotheses in the individual statements. [Spectrum.lean](formal/Spectrum.lean) handles the three gap deductions under a closure condition, the rounded sizes for the exclusions and inequalities for the last allocations. Its hypotheses on possible intersections are derived in the paper. Neither file takes an arbitrary hypergraph as input. The written proof supplies the combinatorial reductions, the rounding lemma and the applications of the certificates.
+[Seven.lean](formal/Seven.lean) treats the gap, offset bounds, comparison branches, threshold choice and final integer cuts, given the hypotheses in the individual statements. [Spectrum.lean](formal/Spectrum.lean) handles the three gap deductions under a closure condition, the rounded sizes for the exclusions and inequalities for the last allocations. Its hypotheses on possible intersections are derived in the paper. Neither file takes an arbitrary hypergraph as input. The new development in [formal/families](formal/families) supplies these reductions and derives the hypotheses of the arithmetic lemmas.
 
 The original arithmetic check compiles from source in a temporary directory, tests 18 fixed signatures, checks their axiom reports, verifies that 36 changed statements fail on the proof terms, and runs a fresh kernel replay including imports. Changing a signature tests that the supplied proof has the expected type. It does not show the altered proposition is false.
 

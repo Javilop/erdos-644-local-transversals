@@ -1,122 +1,121 @@
-# Nine local edges in Lean 4
+# Four local transversal bounds in Lean 4
 
-**Theorem.** Let $H$ be any family of $k$-element sets. Suppose every
-subfamily of at most nine edges admits a transversal of at most two points.
-Then $H$ admits a transversal of at most $\lfloor33k/46\rfloor+2$ points.
+If every subfamily of **at most** $r$ edges of a $k$-uniform hypergraph
+has a transversal of at most two points, the whole family has a transversal
+within the bound shown below.
 
-[The proof in Lean](Nine.lean) · [Unfolded statement](Audit9.lean) · [Mathematical proof and explicit cuts](Proof.md)
+| $r$ | Upper bound | Lean declaration | Last construction |
+| --- | --- | --- | --- |
+| 7 | $\lceil73k/87\rceil+1$ | `LocalCover.r7` | [Three colours](SevenColour.lean) |
+| 8 | $\lfloor34k/43\rfloor+2$ | `LocalCover.r8` | [Transfer between three bins](Eight.lean) |
+| 9 | $\lfloor33k/46\rfloor+2$ | `LocalCover.r9` | [Four bins by integral matching](Bound.lean) |
+| 10 | $\lfloor101k/150\rfloor+2$ | `LocalCover.r10` | [Two diagonal products](Ten.lean) |
 
-This proves the $r=9$ bound from Section 5 of
-[Small transversals from seven to ten edges](https://github.com/Javilop/erdos-644-local-transversals/blob/5f9fb43a731d079adad18db6ef1a30e9aee94c2e/paper.pdf).
-It extends the arithmetic verification discussed in the
-[EPAD review](https://erdosproblemaday.com/submission/jc9kus).
-The other three bounds in that paper are outside this formalization.
-This upper bound leaves the two original questions in
-[Erdős problem 644](https://www.erdosproblems.com/644) unresolved.
+[The four theorems](Extended.lean) · [Unfolded statements](Audit.lean) · [Proof guide](Proof.md) · [Detailed nine-edge argument](NineProof.md)
 
-## Statement and scope
+These are the four bounds of
+[Small transversals from seven to ten edges](https://github.com/Javilop/erdos-644-local-transversals/blob/5f9fb43a731d079adad18db6ef1a30e9aee94c2e/paper.pdf),
+Sections 2, 4, 5 and 6. This formalization supplies the combinatorial reductions
+discussed in the [EPAD review](https://erdosproblemaday.com/submission/jc9kus).
+It proves the bounds directly, including the existence of the auxiliary
+configurations, the integer allocations and the contradictions with the
+local hypotheses. The two questions in [Erdős problem 644](https://www.erdosproblems.com/644)
+remain unresolved by these estimates.
 
-The main declaration is `Nine.erdos644_r9`. In the following signature
-`α` is any type in `Type` and `k` is a natural number.
+## What the statements assume
 
-```lean
-theorem erdos644_r9 (H : (α → Prop) → Prop) (U : ∀ E, H E → Cardinality E k)
-    (loc : Property9 H) :
-    ∃ T : α → Prop, AtMost T (33*k/46 + 2) ∧ Transversal H T
-```
+The declaration for seven edges illustrates the common interface.
 
-Sets are predicates and finite cardinalities are witnessed by lists without
-repetitions. `Property9` quantifies over all subfamilies with at most nine
-distinct edges, including the empty subfamily. The ambient type and the
-whole family may be infinite. The statement assumes neither decidable
-membership nor decidable equality. [Audit9.lean](Audit9.lean) also checks
-the proof against a statement with every custom predicate fully expanded.
+~~~lean
+theorem r7 {α : Type} {k : Nat} (H : (α → Prop) → Prop)
+    (uniform : ∀ E, H E → Cardinality E k) (local7 : Property 7 H) :
+    ∃ T : α → Prop, AtMost T ((73*k+86)/87+1) ∧ Transversal H T
+~~~
 
-The two assumptions are uniformity and the local transversal property.
-The table exclusions, the spectrum condition and the matching lemma are all
-proved in Lean.
+Sets are predicates. A finite cardinality is witnessed by a list without
+repetitions that enumerates the set. [Family.lean](Family.lean) defines
+`Property r H` by quantifying over all subfamilies with at most $r$ distinct
+edges, including the empty subfamily. There is no assumption that the ground
+type or the whole family is finite. No decidability assumption appears in the
+statements. All four cover every natural number $k$. At $k=0$ the local
+hypothesis rules out the empty edge, so the empty transversal suffices.
 
-| Step | Location |
-| --- | --- |
-| List representation, avoidance and cardinalities | [FiniteSets](FiniteSets.lean) |
-| Witnesses for both caps and the ordered intersection profile | [BuildSpectrum](BuildSpectrum.lean) |
-| The original arithmetic gap lemma | [Spectrum](../Spectrum.lean) |
-| From pair-covering bins to forbidden profiles | [SixBins](SixBins.lean) |
-| Integral cuts for both profile regions | [Loads](Loads.lean) |
-| Actual slices and membership in six bins | [Bins](Bins.lean) |
-| Part counts, all six orderings and `Nine.six_bins` | [Tables](Tables.lean) |
-| Transitivity, two classes and five selected edges | [Classes](Classes.lean), [Four](Four.lean) |
-| Integral capacitated matching and charge count | [Hall](Hall.lean), [Charges](Charges.lean) |
-| Final four bins and the set formulation | [Bound](Bound.lean), [Nine](Nine.lean) |
+[Audit.lean](Audit.lean) type-checks all four proof terms against signatures
+in which every custom predicate has been expanded. Their hypotheses are
+exactly uniformity and the local two-point property. In particular no
+spectrum, exclusion table, optimization certificate or numerical response
+condition is an assumption on the family.
 
-The intermediate lemma `Nine.buildSpectrum` isolates the conditional
-construction. `Nine.spectrum9` proves the same spectrum directly under
-uniformity, the local property and the no-small-transversal assumption
-expressed as avoidance. The final theorem discharges that last assumption
-by contradiction.
+## Reproduce the verification
 
-### Differences from the paper
+Use the official Lean 4.36.0 toolchain, Bash and Python 3.10 or later.
+With Elan, install the pinned toolchain first if necessary.
 
-The six-bin step uses explicit affine cumulative cuts. The mask order makes
-each bin change membership at most four times across all six lists, so
-nearest-integer rounding adds at most two points to any load. The four-bin
-step charges each vertex once per ordered pair of a containing edge and a
-missing edge. This gives all the integral Hall inequalities at once. The
-general fractional rounding lemma from the paper is unnecessary for this
-proof. The [mathematical note](Proof.md) gives the coefficients, masks and
-both arguments.
-
-## Reproduce the check
-
-Use the official Lean 4.36.0 toolchain, Bash and Python 3. No Mathlib, Lake
-build, solver, external Python package or network access is needed once the
-toolchain is installed. With a matching installation on `PATH` run
-
-```sh
+~~~sh
+elan toolchain install leanprover/lean4:v4.36.0
 bash ci/check.sh
-```
+~~~
 
-With Elan, run `elan toolchain install leanprover/lean4:v4.36.0` first
-if the pinned toolchain is missing. The script stages source files in a
-fresh directory, uses one Lean process at a time, treats warnings as errors,
-and performs the following checks.
+With the correct Lean already on `PATH` only the second command is needed.
+The check runs offline. It needs no Mathlib, Lake build, numerical solver or
+third-party Python package. It builds in a temporary directory, runs a single
+Lean process at a time and treats warnings as errors.
 
-- It compiles 14 Lean modules, including the audit.
-- It checks 10 fixed signatures and 17 axiom reports, allowing only
+* It compiles 55 Lean modules from source. It checks SHA-256 digests of the
+  two unchanged arithmetic modules.
+* It checks 14 fixed signatures and 66 axiom reports, admitting only
   `propext`, `Classical.choice` and `Quot.sound`.
-- It verifies that all 20 altered signatures fail on their proof terms.
-  This confirms sensitivity to the wording of the theorem. A failed
-  type check alone says nothing about the truth of an altered claim.
-- It replaces a slice of the first bin by a second copy of another slice.
-  Both the size proof and a pair-containment proof must fail.
-- It checks affine weights at the vertices in exact rational arithmetic,
-  checks the mask incidences and counts the bit changes.
-- It replays `Audit9` and its imports with `leanchecker -v --fresh Audit9`.
+* It requires 40 altered signatures to fail at their proof terms and a
+  corrupted bin for each of the four cases to fail both a size proof and
+  a pair-containment proof.
+  These are sensitivity tests. Failure to type-check does not establish
+  that an altered proposition is false.
+* It independently checks the affine formulas at rational vertices,
+  compares slice placements with the masks, checks every relevant mask
+  pair and bounds the increase from rounding.
+* It runs `leanchecker -v --fresh Audit` to replay the audit and its imports.
 
-Logs go to `logs/` or `OUT_DIR`. The mathematical proof is independent of
-the Python checks. They provide additional diagnostics for reviewers.
-The [workflow](../../.github/workflows/check.yml) downloads the pinned
-Linux release, verifies its SHA-256 digest and retains the logs. The audit
-stages [Spectrum.lean](../Spectrum.lean) from the parent directory and checks
-its SHA-256 digest before running the signature controls.
+Logs go to `logs/` or `OUT_DIR`. The Python diagnostics do not enter the
+Lean proofs. The [workflow](../../.github/workflows/check.yml) installs the pinned
+Linux release by digest and retains the logs. The audit takes
+[Seven.lean](../Seven.lean) and [Spectrum.lean](../Spectrum.lean) from
+the parent directory and checks their digests before running the controls.
 
 ## Credit
 
-Javi Lopez directed the project. OpenAI Codex (GPT-6) developed this proof
-adaptation, the Lean files, verification scripts and explanatory note.
-A numerical linear program helped find the affine weights. All resulting
-integer inequalities are proved in Lean. No independent human verification
-of this new formalization is claimed.
+Javi Lopez directed the project. OpenAI Codex (GPT-6) developed the proof
+adaptations, Lean files, verification scripts and explanatory notes.
+Numerical linear programming helped find the affine weights. Lean proves
+the resulting integer inequalities for all inputs. No independent human
+verification of this formalization is claimed.
 
-[Spectrum.lean](../Spectrum.lean) is unchanged from
-[revision 5f9fb43](https://github.com/Javilop/erdos-644-local-transversals/blob/5f9fb43a731d079adad18db6ef1a30e9aee94c2e/formal/Spectrum.lean).
-The nine-edge argument and the two excluded regions are from that paper.
-Keven Crick's [earlier bound](https://doi.org/10.5281/zenodo.25379820)
-and [certificate records](https://github.com/Keven-Crick/erdos-644-property-r2-transversal-bounds/blob/1a6871aa5d39f2e15eac5d19aa6ec25c5fb94c09/repro/lean/Erdos644Restart.lean)
-`cert_r9_t3` and `cert_r9_t5` supply the method and intersection masks,
+[Seven.lean](../Seven.lean) and [Spectrum.lean](../Spectrum.lean) are unchanged
+from [revision 5f9fb43](https://github.com/Javilop/erdos-644-local-transversals/tree/5f9fb43a731d079adad18db6ef1a30e9aee94c2e/formal).
+The present development supplies the hypotheses of the arithmetic lemmas
+used here and constructs the final covers. It also retains the earlier
+nine-edge proof and its checks.
+
+The seven-edge proof builds on [Keven Crick's four tests](https://doi.org/10.5281/zenodo.25382787),
+[his comparison system](https://doi.org/10.5281/zenodo.25560268) and
+[Fernando Moreno Ruiz's work](https://github.com/f3rnandomoreno/erdos-644-transversal-bounds/blob/f68ffe4219ac92bb4cdc1deabe90e2499305ba25/refined.tex),
+especially his choice of a triple, replies, integer colour lemma and threshold.
+[Aarush Srivastava's candidate](https://github.com/cartiyoungercousin/erdos644/blob/830cb7f681918aaf6286f618e0945c13408e0620/notes/BOUND156977.md)
+also uses the observation that the threshold need only be below the middle
+intersection. The proof here follows Section 2 of the cited paper.
+
+For eight to ten edges see [Crick's earlier estimates](https://doi.org/10.5281/zenodo.25379820)
+and [Moreno Ruiz on eight edges](https://github.com/f3rnandomoreno/erdos-644-transversal-bounds/blob/f68ffe4219ac92bb4cdc1deabe90e2499305ba25/eight.tex).
+The intersection masks adapt [Crick's certificate records](https://github.com/Keven-Crick/erdos-644-property-r2-transversal-bounds/blob/1a6871aa5d39f2e15eac5d19aa6ec25c5fb94c09/repro/lean/Erdos644Restart.lean),
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The private masks are reordered subsets of those in Section 5.2 of the
-paper. The cumulative weights and charge proof here differ from the paper.
 
-The original software is under [MIT](../../LICENSE). The explanatory material
-and adapted certificate data are under [CC BY 4.0](../../LICENSE-DATA).
+| Edges | Records in region order |
+| --- | --- |
+| 8 | `cert_r8_t2`, `cert_r8_t0` |
+| 9 | `cert_r9_t3`, `cert_r9_t5` |
+| 10 | `cert_r10_t3`, `cert_r10_t5`, `cert_r10_t2` with indices 2 and 3 exchanged in the last record |
+
+The regions and available private masks follow Sections 4.3, 5.2 and 6.2.
+We select and reorder masks and supply new piecewise affine cuts and
+integer rounding choices. Original software is under [MIT](../../LICENSE).
+The explanatory material and adapted certificate data are under
+[CC BY 4.0](../../LICENSE-DATA).
